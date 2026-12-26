@@ -272,16 +272,24 @@ async function addToBoard(
   token: string,
   projectId: string,
   contentId: string,
-): Promise<string> {
-  type Resp = { addProjectV2ItemById: { item: { id: string } } };
+): Promise<{ id: string; kind: string | null }> {
+  type Resp = {
+    addProjectV2ItemById: {
+      item: { id: string; kind: { name?: string | null } | null };
+    };
+  };
   const data = await gql<Resp>(
     token,
-    `mutation($pid:ID!,$cid:ID!){
-      addProjectV2ItemById(input:{ projectId:$pid, contentId:$cid }){ item{ id } }
+    `mutation($pid:ID!,$cid:ID!,$kind:String!){
+      addProjectV2ItemById(input:{ projectId:$pid, contentId:$cid }){ item{
+        id
+        kind: fieldValueByName(name:$kind){ ... on ProjectV2ItemFieldSingleSelectValue { name } }
+      } }
     }`,
-    { pid: projectId, cid: contentId },
+    { pid: projectId, cid: contentId, kind: TYPE_FIELD.name },
   );
-  return data.addProjectV2ItemById.item.id;
+  const item = data.addProjectV2ItemById.item;
+  return { id: item.id, kind: item.kind?.name ?? null };
 }
 
 /** Set a single-select field value on a project item (Kind or Status). */
@@ -419,10 +427,13 @@ export async function handleRequest(req: Request, env: Env): Promise<Response> {
     const project = await getProject(token);
     // Idempotent: returns the existing item id if already on the board, so
     // close/reopen never creates a duplicate.
-    const itemId = await addToBoard(token, project.id, c.contentId);
+    const item = await addToBoard(token, project.id, c.contentId);
+    const itemId = item.id;
 
     let kindNote = "";
-    if (c.action !== "closed") {
+    // Default the Kind only when the item has none: one that is already set (by
+    // hand, or by an earlier delivery) is kept, per `classifyKind`'s contract.
+    if (c.action !== "closed" && item.kind === null) {
       const kind = classifyKind({ ...c, hasSubIssues: false });
       const optionId = project.kindFieldId
         ? project.kindOptions.get(kind)

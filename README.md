@@ -15,10 +15,9 @@ Open source under the [MIT License](LICENSE). Extracted from
 
 ### Sync the board (CI)
 
-```ts
-// deno run --allow-net=api.github.com --allow-env sync.ts
-// Env: GITHUB_TOKEN (App installation token), DRY_RUN=1 (preview only)
-import "@bounded-systems/gh-project-room/sync";
+```sh
+# Env: GITHUB_TOKEN (App installation token), DRY_RUN=1 (preview only)
+deno run --allow-net=api.github.com --allow-env sync.ts
 ```
 
 ### Read the board contract
@@ -51,8 +50,7 @@ This is Phase 1 of adopting VerbSpec here — a small, additive verb surface
 over the existing contract; `sync.ts` is unchanged and keeps calling the
 underlying functions directly. Modeling the *org-wide* door capability graph
 (`door-keeper.signCommit`, `door-scout.readContent`, …) the same way is a
-separate, later initiative — see `docs/org-map.md`'s reserved `door-sdk`
-SDK-family slot.
+separate, later initiative.
 
 ### Prioritize work items
 
@@ -64,11 +62,11 @@ import {
 
 const items = [
   {
-    number: 1, title: "Fix login bug", kind: "bug" as const,
+    number: 1, title: "Fix login bug", kind: "task" as const,
     state: "open" as const, effort: 2, value: 80, openBlockers: 0, unblocks: 3,
   },
   {
-    number: 2, title: "Add dark mode", kind: "feature" as const,
+    number: 2, title: "Add dark mode", kind: "task" as const,
     state: "open" as const, effort: 5, value: 40, openBlockers: 0, unblocks: 0,
   },
 ];

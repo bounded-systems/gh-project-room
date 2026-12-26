@@ -124,23 +124,41 @@ async function gh<T>(
   return res.json() as Promise<T>;
 }
 
-interface SearchIssue {
+export interface SearchIssue {
   readonly number: number;
   readonly state: "open" | "closed";
+  readonly title?: string;
+  readonly body?: string | null;
+  readonly pull_request?: unknown;
+}
+
+/**
+ * Pure pick: the tracking issue among search hits is an issue (not a PR)
+ * whose title is TRACKING_TITLE and whose body carries TRACKING_MARKER. Any
+ * other hit that merely mentions the marker is ignored, never patched.
+ */
+export function pickTrackingIssue(
+  items: readonly SearchIssue[],
+): ExistingTrackingIssue | null {
+  const found = items.find((i) =>
+    i.pull_request === undefined &&
+    i.title === TRACKING_TITLE &&
+    (i.body ?? "").includes(TRACKING_MARKER)
+  );
+  return found ? { number: found.number, state: found.state } : null;
 }
 
 async function findTrackingIssue(
   token: string,
 ): Promise<ExistingTrackingIssue | null> {
   const q = encodeURIComponent(
-    `repo:${ORG}/${TRACKING_REPO} in:body "${TRACKING_MARKER}"`,
+    `repo:${ORG}/${TRACKING_REPO} is:issue in:body "${TRACKING_MARKER}"`,
   );
   const data = await gh<{ items: SearchIssue[] }>(
     token,
     `/search/issues?q=${q}`,
   );
-  const found = data.items[0];
-  return found ? { number: found.number, state: found.state } : null;
+  return pickTrackingIssue(data.items);
 }
 
 async function applyAction(

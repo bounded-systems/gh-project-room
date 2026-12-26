@@ -3,7 +3,9 @@ import {
   decideTrackingAction,
   type ExistingTrackingIssue,
   formatTrackingBody,
+  pickTrackingIssue,
   TRACKING_MARKER,
+  TRACKING_TITLE,
 } from "./health-issue.ts";
 import type { HealthRow } from "./health.ts";
 import type { Scorecard } from "./health.ts";
@@ -96,4 +98,41 @@ Deno.test("formatTrackingBody: includes only failing gate rows, not passing or r
 Deno.test("formatTrackingBody: always includes the stable marker", () => {
   const body = formatTrackingBody([row({ ok: false })]);
   assertStringIncludes(body, TRACKING_MARKER);
+});
+
+Deno.test("pickTrackingIssue: skips PRs and issues that only mention the marker", () => {
+  const hits = [
+    // A PR whose description quotes the marker.
+    {
+      number: 7,
+      state: "open" as const,
+      title: TRACKING_TITLE,
+      body: TRACKING_MARKER,
+      pull_request: {},
+    },
+    // An unrelated issue that mentions the marker.
+    {
+      number: 8,
+      state: "open" as const,
+      title: "Docs: explain the health marker",
+      body: `see ${TRACKING_MARKER}`,
+    },
+    // The real tracking issue.
+    {
+      number: 9,
+      state: "closed" as const,
+      title: TRACKING_TITLE,
+      body: `${TRACKING_MARKER}\n\nbody`,
+    },
+  ];
+  assertEquals(pickTrackingIssue(hits), { number: 9, state: "closed" });
+});
+
+Deno.test("pickTrackingIssue: no true match -> null (file a new one)", () => {
+  assertEquals(
+    pickTrackingIssue([
+      { number: 8, state: "open", title: "Other", body: TRACKING_MARKER },
+    ]),
+    null,
+  );
 });

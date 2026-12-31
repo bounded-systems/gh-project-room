@@ -1,8 +1,9 @@
 # gh-project-room
 
 The Front Desk projection + sync **room** for bounded-systems — keeps org
-project #2 ("Front Desk") in shape and tied to every repo, and (spike)
-computes a behavioral prioritization + budget contract over it.
+project #2 ("Front Desk") in shape and tied to every repo, and computes a
+prioritization score that the sweep writes to the board's Score field. The
+budget contract over it is a spike.
 
 - `contract.ts` — the board contract (fields, views, workflows, insights).
 - `prioritization.ts` — codeable prioritization + budget contract (spike).
@@ -16,9 +17,13 @@ Open source under the [MIT License](LICENSE). Extracted from
 ### Sync the board (CI)
 
 ```sh
-# Env: GITHUB_TOKEN (App installation token), DRY_RUN=1 (preview only)
+# Env: GITHUB_TOKEN (App installation token), DRY_RUN=1 (preview only; no other value counts)
 deno run --allow-net=api.github.com --allow-env sync.ts
 ```
+
+Without `DRY_RUN=1` the sweep writes to the live board: it links the org's repositories
+to the project, creates missing fields, adds open issues and pull requests that are not
+on the board yet and sets their Kind, and updates each Score that changed.
 
 ### Read the board contract
 
@@ -35,8 +40,8 @@ console.log(FRONT_DESK_FIELDS.map((f) => f.name));
 
 ### Dispatch a contract verb
 
-The contract's checking functions (`classifyKind`, `checkView`, `checkWorkflow`)
-are also projected as [`@bounded-systems/verbspec`](https://github.com/bounded-systems/verbspec)
+The checking functions (`classifyKind` in `contract.ts`, `checkView` and
+`checkWorkflow` in `projects.ts`) are also projected as [`@bounded-systems/verbspec`](https://github.com/bounded-systems/verbspec)
 verbs in `verbs.ts` — one Zod input/output schema per action, dispatchable as a
 CLI and (via the same `VerbSpec`) as an MCP tool, an OpenAPI operation, or
 JSON-RPC, with no separate handler to keep in sync:
